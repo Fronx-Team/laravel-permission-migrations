@@ -1,0 +1,16 @@
+<?php
+
+use Fronx\PermissionMigrations\Migration;
+
+return new class extends Migration
+{
+{{ groupProperty }}    public function up(): void
+    {
+        //
+    }
+
+    public function down(): void
+    {
+        //
+    }
+};

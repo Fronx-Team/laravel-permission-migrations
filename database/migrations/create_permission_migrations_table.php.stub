@@ -1,0 +1,28 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        $teamKey = config('permission.column_names.team_foreign_key') ?? 'team_id';
+
+        Schema::create(config('permission-migrations.table'), function (Blueprint $table) use ($teamKey) {
+            $table->id();
+            $table->string($teamKey)->nullable()->index();
+            $table->string('migration');
+            $table->unsignedInteger('batch');
+            $table->timestamp('ran_at')->useCurrent();
+
+            $table->unique([$teamKey, 'migration']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists(config('permission-migrations.table'));
+    }
+};
