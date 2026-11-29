@@ -2,6 +2,16 @@
 
 All notable changes to `laravel-permission-migrations` will be documented in this file.
 
+## v1.0.0 - 2026-11-29
+
+First stable release.
+
+### Fixed
+
+- `drop()` takes permissions away from the roles and members of the current team only, and removes them from the catalogue once no team uses them anymore. Rolling back one team with `permission:rollback --team=…` now leaves the other teams untouched, and a team that migrates again gets its permissions back.
+
+The API is the same as in 0.1.0.
+
 ## v0.1.0 - 2026-11-29
 
 First release.
