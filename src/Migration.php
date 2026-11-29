@@ -3,6 +3,9 @@
 namespace Fronx\PermissionMigrations;
 
 use BackedEnum;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Contracts\Permission as PermissionContract;
 use Spatie\Permission\PermissionRegistrar;
 
 abstract class Migration
@@ -37,14 +40,22 @@ abstract class Migration
     }
 
     /**
-     * Remove permissions from the global catalogue, which removes them from the roles of every team.
+     * Take permissions away from the roles and members of the current team, then remove them from the catalogue once no team uses them.
      */
     protected function drop(BackedEnum|string ...$permissionNames): void
     {
-        app(PermissionRegistrar::class)->getPermissionClass()::query()
+        $droppedPermissions = app(PermissionRegistrar::class)->getPermissionClass()::query()
             ->where('guard_name', $this->guardName())
             ->whereIn('name', array_map(self::nameOf(...), $permissionNames))
-            ->delete();
+            ->get();
+
+        foreach ($droppedPermissions as $droppedPermission) {
+            $this->revokeFromCurrentTeam($droppedPermission);
+
+            if (! $this->isGrantedAnywhere($droppedPermission)) {
+                $droppedPermission->delete();
+            }
+        }
     }
 
     /**
@@ -60,6 +71,32 @@ abstract class Migration
     public static function nameOf(BackedEnum|string $name): string
     {
         return $name instanceof BackedEnum ? (string) $name->value : $name;
+    }
+
+    private function revokeFromCurrentTeam(PermissionContract&Model $droppedPermission): void
+    {
+        $permissionRegistrar = app(PermissionRegistrar::class);
+        $currentTeamId = $permissionRegistrar->getPermissionsTeamId();
+
+        $currentTeamRoles = $droppedPermission->roles();
+        $currentTeamDirectGrants = DB::table(config('permission.table_names.model_has_permissions'))
+            ->where($permissionRegistrar->pivotPermission, $droppedPermission->getKey());
+
+        if ($permissionRegistrar->teams) {
+            $currentTeamRoles->where($currentTeamRoles->getRelated()->qualifyColumn($permissionRegistrar->teamsKey), $currentTeamId);
+            $currentTeamDirectGrants->where($permissionRegistrar->teamsKey, $currentTeamId);
+        }
+
+        $droppedPermission->roles()->detach($currentTeamRoles->get());
+        $currentTeamDirectGrants->delete();
+    }
+
+    private function isGrantedAnywhere(PermissionContract&Model $droppedPermission): bool
+    {
+        $pivotPermission = app(PermissionRegistrar::class)->pivotPermission;
+
+        return DB::table(config('permission.table_names.role_has_permissions'))->where($pivotPermission, $droppedPermission->getKey())->exists()
+            || DB::table(config('permission.table_names.model_has_permissions'))->where($pivotPermission, $droppedPermission->getKey())->exists();
     }
 
     private function takePermissionsGroup(): ?string

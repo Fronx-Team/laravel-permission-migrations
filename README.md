@@ -81,7 +81,7 @@ A migration has three helpers. Each one takes backed enums or strings:
 
 - `create(...$permissions)` registers permissions in the global catalogue, in the migration's `$group`. Creating a permission that already exists does nothing.
 - `->for(...$roles)` gives the permissions just created to these roles of the current team, and creates the roles that are missing.
-- `drop(...$permissions)` removes permissions from the catalogue. Their bindings go with them, on every team.
+- `drop(...$permissions)` takes permissions away from the roles and members of the current team, and removes them from the catalogue once no team uses them anymore. Rolling back one team leaves the other teams untouched.
 
 `group()` puts the permissions of the next `create()` in another group than the migration's:
 

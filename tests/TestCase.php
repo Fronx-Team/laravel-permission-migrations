@@ -5,7 +5,9 @@ namespace Fronx\PermissionMigrations\Tests;
 use Fronx\PermissionMigrations\PermissionMigrations;
 use Fronx\PermissionMigrations\PermissionMigrationsServiceProvider;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Schema;
 use Orchestra\Testbench\TestCase as Orchestra;
 use ReflectionProperty;
 use Spatie\Permission\PermissionServiceProvider;
@@ -87,5 +89,10 @@ class TestCase extends Orchestra
         foreach ($migrationStubs as $migrationStub) {
             (include $migrationStub)->up();
         }
+
+        Schema::create('team_members', function (Blueprint $table) {
+            $table->id();
+            $table->timestamps();
+        });
     }
 }
